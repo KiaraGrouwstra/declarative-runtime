@@ -424,6 +424,13 @@
             "description_kind": "markdown",
             "type": "string"
           },
+          "local": {
+            "computed": true,
+            "description": "When set to true, the agent registration is not replicated globally and will be local to the current cluster. Defaults to false.",
+            "description_kind": "markdown",
+            "optional": true,
+            "type": "bool"
+          },
           "namespace": {
             "description": "Target namespace. (requires Enterprise)",
             "description_kind": "markdown",
@@ -2517,6 +2524,12 @@
     "vault_azure_auth_backend_config": {
       "block": {
         "attributes": {
+          "auth_type": {
+            "description": "The authentication method used by Vault to access Azure APIs. The following values are supported: root_creds, plugin_wif, msi, aks_wif. plugin_wif requires Vault Enterprise.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
           "backend": {
             "description": "Unique name of the auth backend to configure.",
             "description_kind": "plain",
@@ -3037,6 +3050,13 @@
             "optional": true,
             "type": "bool"
           },
+          "seamless_rotation": {
+            "computed": true,
+            "description": "Enable or disable seamless rotation for static roles. Does not affect existing static roles.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "bool"
+          },
           "subscription_id": {
             "description": "The subscription id for the Azure Active Directory.",
             "description_kind": "plain",
@@ -3264,6 +3284,24 @@
             "required": true,
             "type": "string"
           },
+          "rotation_grace_period": {
+            "description": "Amount of time (in seconds) that active and staged credentials are permitted to overlap when seamless rotation is enabled. Must not exceed (rotation_period - 1h) / 2. Set to -1 to disable overlap or 0 to use the default value of 5 minutes.",
+            "description_kind": "markdown",
+            "optional": true,
+            "type": "number"
+          },
+          "rotation_period": {
+            "description": "Timespan of 1 month or more during which the role credentials are valid.",
+            "description_kind": "markdown",
+            "optional": true,
+            "type": "number"
+          },
+          "seamless_rotation": {
+            "description": "Enable or disable seamless rotation for the role. When enabled, allows the plugin to pre-provision the next credential to avoid propagation delays.",
+            "description_kind": "markdown",
+            "optional": true,
+            "type": "bool"
+          },
           "secret_id": {
             "description": "The secret ID of the Azure password credential you want to import.",
             "description_kind": "markdown",
@@ -3360,9 +3398,21 @@
             "type": "string"
           },
           "certificate": {
+            "computed": true,
             "description_kind": "plain",
-            "required": true,
+            "optional": true,
             "type": "string"
+          },
+          "certificate_wo": {
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string",
+            "write_only": true
+          },
+          "certificate_wo_version": {
+            "description_kind": "plain",
+            "optional": true,
+            "type": "number"
           },
           "display_name": {
             "computed": true,
@@ -12100,6 +12150,100 @@
       },
       "version": 0
     },
+    "vault_identity_tpm": {
+      "block": {
+        "attributes": {
+          "disabled": {
+            "computed": true,
+            "description": "Whether the TPM is disabled.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "bool"
+          },
+          "metadata": {
+            "description": "Metadata to associate with the TPM record.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": [
+              "map",
+              "string"
+            ]
+          },
+          "name": {
+            "computed": true,
+            "description": "Name of the TPM record. Vault generates a name if one is not specified.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "namespace": {
+            "description": "Target namespace. (requires Enterprise)",
+            "description_kind": "markdown",
+            "optional": true,
+            "type": "string"
+          },
+          "tpm_ek_public_key": {
+            "description": "PEM-encoded TPM Endorsement Key (EK) public key.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "tpm_id": {
+            "computed": true,
+            "description": "The unique ID Vault assigns to this TPM record (SHA256 of the EK public key).",
+            "description_kind": "plain",
+            "type": "string"
+          }
+        },
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "vault_identity_tpm_group": {
+      "block": {
+        "attributes": {
+          "member_tpm_ids": {
+            "description": "Set of TPM IDs that are members of this TPM group.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": [
+              "set",
+              "string"
+            ]
+          },
+          "metadata": {
+            "description": "Metadata to associate with the TPM group.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": [
+              "map",
+              "string"
+            ]
+          },
+          "name": {
+            "computed": true,
+            "description": "Name of the TPM group. Vault generates a name if one is not specified.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "namespace": {
+            "description": "Target namespace. (requires Enterprise)",
+            "description_kind": "markdown",
+            "optional": true,
+            "type": "string"
+          },
+          "tpm_group_id": {
+            "computed": true,
+            "description": "The unique ID Vault assigns to this TPM group.",
+            "description_kind": "plain",
+            "type": "string"
+          }
+        },
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
     "vault_jwt_auth_backend": {
       "block": {
         "attributes": {
@@ -15269,7 +15413,7 @@
           },
           "auto_unlock": {
             "computed": true,
-            "description": "If true, Vault automatically unlocks the admin managed LDAP account after a successful static-role rotation. Applies to all roles on this mount unless overridden per role. Active Directory schema only. Requires Vault 2.2.0+.",
+            "description": "If true, Vault automatically unlocks the admin managed LDAP account after a successful static-role rotation. Applies to all roles on this mount unless overridden per role. Active Directory schema only. Requires Vault Enterprise 2.2.0+.",
             "description_kind": "plain",
             "optional": true,
             "type": "bool"
@@ -15705,7 +15849,7 @@
         "attributes": {
           "auto_unlock": {
             "computed": true,
-            "description": "Overrides the mount-level auto_unlock setting for this role. When true, Vault unlocks the account automatically after a successful rotation. When false, disables automatic unlock even if the mount enables it. When unset, inherits the mount-level setting. Currently only the Active Directory schema is supported. Requires Vault 2.2.0+",
+            "description": "Overrides the mount-level auto_unlock setting for this role. When true, Vault unlocks the account automatically after a successful rotation. When false, disables automatic unlock even if the mount enables it. When unset, inherits the mount-level setting. Currently only the Active Directory schema is supported. Requires Vault Enterprise 2.2.0+.",
             "description_kind": "plain",
             "optional": true,
             "type": "bool"
@@ -17257,6 +17401,13 @@
     "vault_oauth_resource_server_config_profile": {
       "block": {
         "attributes": {
+          "actor_claim": {
+            "computed": true,
+            "description": "The JWT claim to use as the actor identifier for delegation/chained-token scenarios (RFC 8693 `act` claim). Requires Vault 2.2.0 or later.",
+            "description_kind": "markdown",
+            "optional": true,
+            "type": "string"
+          },
           "audiences": {
             "description": "List of allowed audiences (aud claim) to validate in JWTs.",
             "description_kind": "markdown",
@@ -17265,6 +17416,13 @@
               "list",
               "string"
             ]
+          },
+          "authorization_details_claim": {
+            "computed": true,
+            "description": "The claim to use for RAR (Rich Authorization Requests) authorization details. Defaults to 'authorization_details'. Requires Vault 2.2.0 or later when set.",
+            "description_kind": "markdown",
+            "optional": true,
+            "type": "string"
           },
           "clock_skew_leeway": {
             "computed": true,
@@ -17311,6 +17469,13 @@
             "optional": true,
             "type": "string"
           },
+          "local": {
+            "computed": true,
+            "description": "If true, this profile is cluster-scoped and never replicated to performance secondaries. If false (default), the profile is written to replicated storage and propagated to all secondaries. This field is immutable after creation; delete and recreate the profile to change locality.",
+            "description_kind": "markdown",
+            "optional": true,
+            "type": "bool"
+          },
           "namespace": {
             "description": "Target namespace. (requires Enterprise)",
             "description_kind": "markdown",
@@ -17346,6 +17511,13 @@
               "list",
               "string"
             ]
+          },
+          "unique_id_claim": {
+            "computed": true,
+            "description": "The JWT claim to use as the unique identifier for the token. If unset, Vault uses the `jti` claim. This field is immutable after creation; changing it forces a new resource. Requires Vault 2.2.0 or later.",
+            "description_kind": "markdown",
+            "optional": true,
+            "type": "string"
           },
           "use_jwks": {
             "computed": true,
@@ -18225,9 +18397,15 @@
         "attributes": {
           "active_key_version": {
             "computed": true,
-            "description": "Version of account key, starts at zero",
+            "description": "Current version of the account key, starting at zero.",
             "description_kind": "markdown",
             "type": "number"
+          },
+          "default_nameserver": {
+            "description": "Address of a DNS nameserver (`host` or `host:port`) to use when verifying DNS-01 challenge propagation for providers that do not specify a nameserver, in addition to the domain's primary nameserver.",
+            "description_kind": "markdown",
+            "optional": true,
+            "type": "string"
           },
           "directory_url": {
             "description": "ACME Directory URL.",
@@ -18236,18 +18414,16 @@
             "type": "string"
           },
           "eab_key": {
-            "description": "An url base64 encoded external binding token to create the initial account.",
+            "description": "A URL base64-encoded external account binding HMAC key to create the initial account. If specified, `eab_kid` must also be provided.",
             "description_kind": "markdown",
             "optional": true,
-            "sensitive": true,
             "type": "string",
             "write_only": true
           },
           "eab_kid": {
-            "description": "The external binding key ID to create the initial account.",
+            "description": "The external account binding key ID to create the initial account. If specified, `eab_key` must also be provided.",
             "description_kind": "markdown",
             "optional": true,
-            "sensitive": true,
             "type": "string",
             "write_only": true
           },
@@ -18293,6 +18469,399 @@
           }
         },
         "description": "Manage PKI ACME accounts for external CA integration.",
+        "description_kind": "markdown"
+      },
+      "version": 0
+    },
+    "vault_pki_external_ca_secret_backend_dns_provider_aws_route53": {
+      "block": {
+        "attributes": {
+          "access_key_id": {
+            "description": "AWS access key ID for Route53 API access.",
+            "description_kind": "markdown",
+            "optional": true,
+            "sensitive": true,
+            "type": "string"
+          },
+          "assume_role_arn": {
+            "description": "AWS IAM role ARN to assume for Route53 operations.",
+            "description_kind": "markdown",
+            "optional": true,
+            "type": "string"
+          },
+          "creation_date": {
+            "computed": true,
+            "description": "The date and time the provider was created.",
+            "description_kind": "markdown",
+            "type": "string"
+          },
+          "external_id": {
+            "description": "External ID for AWS STS AssumeRole.",
+            "description_kind": "markdown",
+            "optional": true,
+            "type": "string"
+          },
+          "hosted_zone_id": {
+            "description": "AWS Route53 hosted zone ID.",
+            "description_kind": "markdown",
+            "optional": true,
+            "type": "string"
+          },
+          "identifiers": {
+            "description": "List of domain identifiers this provider handles. Supports wildcard patterns with leftmost `*` (e.g. `*.example.com`).",
+            "description_kind": "markdown",
+            "required": true,
+            "type": [
+              "list",
+              "string"
+            ]
+          },
+          "last_updated_date": {
+            "computed": true,
+            "description": "The date and time the provider was last updated.",
+            "description_kind": "markdown",
+            "type": "string"
+          },
+          "mount": {
+            "description": "The path where the PKI External CA secret backend is mounted.",
+            "description_kind": "markdown",
+            "required": true,
+            "type": "string"
+          },
+          "name": {
+            "description": "Name of the DNS provider configuration.",
+            "description_kind": "markdown",
+            "required": true,
+            "type": "string"
+          },
+          "nameserver": {
+            "description": "Address of a DNS nameserver (`host` or `host:port`) to use when verifying DNS-01 challenge propagation instead of the domain's primary nameserver.",
+            "description_kind": "markdown",
+            "optional": true,
+            "type": "string"
+          },
+          "namespace": {
+            "description": "Target namespace. (requires Enterprise)",
+            "description_kind": "markdown",
+            "optional": true,
+            "type": "string"
+          },
+          "region": {
+            "description": "AWS region for Route53 operations. Defaults to `us-east-1`.",
+            "description_kind": "markdown",
+            "optional": true,
+            "type": "string"
+          },
+          "secret_access_key_wo": {
+            "description": "AWS secret access key for Route53 API access. Write-only — not returned by Vault.",
+            "description_kind": "markdown",
+            "optional": true,
+            "type": "string",
+            "write_only": true
+          },
+          "secret_access_key_wo_version": {
+            "description": "Version counter for the write-only `secret_access_key` field. Increment this value to trigger an update to the secret access key in Vault.",
+            "description_kind": "markdown",
+            "optional": true,
+            "type": "number"
+          },
+          "ttl": {
+            "computed": true,
+            "description": "TTL for DNS TXT records used in DNS-01 challenges in seconds. Defaults to `60`.",
+            "description_kind": "markdown",
+            "optional": true,
+            "type": "number"
+          }
+        },
+        "description": "Manages an AWS Route53 DNS provider configuration for PKI External CA DNS-01 ACME challenges.",
+        "description_kind": "markdown"
+      },
+      "version": 0
+    },
+    "vault_pki_external_ca_secret_backend_dns_provider_azure": {
+      "block": {
+        "attributes": {
+          "client_id": {
+            "description": "Azure service principal client ID.",
+            "description_kind": "markdown",
+            "optional": true,
+            "type": "string"
+          },
+          "client_secret_wo": {
+            "description": "Azure service principal client secret. Write-only — not returned by Vault.",
+            "description_kind": "markdown",
+            "optional": true,
+            "type": "string",
+            "write_only": true
+          },
+          "client_secret_wo_version": {
+            "description": "Version counter for the write-only `client_secret` field. Increment this value to trigger an update to the client secret in Vault.",
+            "description_kind": "markdown",
+            "optional": true,
+            "type": "number"
+          },
+          "creation_date": {
+            "computed": true,
+            "description": "The date and time the provider was created.",
+            "description_kind": "markdown",
+            "type": "string"
+          },
+          "environment": {
+            "description": "Azure cloud environment. Valid values: `AzurePublic`, `AzureChina`, `AzureGovernment`. Defaults to `AzurePublic`.",
+            "description_kind": "markdown",
+            "optional": true,
+            "type": "string"
+          },
+          "identifiers": {
+            "description": "List of domain identifiers this provider handles. Supports wildcard patterns with leftmost `*` (e.g. `*.example.com`).",
+            "description_kind": "markdown",
+            "required": true,
+            "type": [
+              "list",
+              "string"
+            ]
+          },
+          "last_updated_date": {
+            "computed": true,
+            "description": "The date and time the provider was last updated.",
+            "description_kind": "markdown",
+            "type": "string"
+          },
+          "mount": {
+            "description": "The path where the PKI External CA secret backend is mounted.",
+            "description_kind": "markdown",
+            "required": true,
+            "type": "string"
+          },
+          "name": {
+            "description": "Name of the DNS provider configuration.",
+            "description_kind": "markdown",
+            "required": true,
+            "type": "string"
+          },
+          "nameserver": {
+            "description": "Address of a DNS nameserver (`host` or `host:port`) to use when verifying DNS-01 challenge propagation instead of the domain's primary nameserver.",
+            "description_kind": "markdown",
+            "optional": true,
+            "type": "string"
+          },
+          "namespace": {
+            "description": "Target namespace. (requires Enterprise)",
+            "description_kind": "markdown",
+            "optional": true,
+            "type": "string"
+          },
+          "resource_group_name": {
+            "description": "Resource group containing the DNS zone.",
+            "description_kind": "markdown",
+            "optional": true,
+            "type": "string"
+          },
+          "subscription_id": {
+            "description": "Azure subscription ID.",
+            "description_kind": "markdown",
+            "optional": true,
+            "type": "string"
+          },
+          "tenant_id": {
+            "description": "Azure tenant ID.",
+            "description_kind": "markdown",
+            "optional": true,
+            "type": "string"
+          },
+          "ttl": {
+            "computed": true,
+            "description": "TTL for DNS TXT records used in DNS-01 challenges in seconds. Defaults to `60`.",
+            "description_kind": "markdown",
+            "optional": true,
+            "type": "number"
+          },
+          "zone_name": {
+            "description": "Azure DNS zone name.",
+            "description_kind": "markdown",
+            "optional": true,
+            "type": "string"
+          }
+        },
+        "description": "Manages an Azure DNS provider configuration for PKI External CA DNS-01 ACME challenges.",
+        "description_kind": "markdown"
+      },
+      "version": 0
+    },
+    "vault_pki_external_ca_secret_backend_dns_provider_gcp": {
+      "block": {
+        "attributes": {
+          "creation_date": {
+            "computed": true,
+            "description": "The date and time the provider was created.",
+            "description_kind": "markdown",
+            "type": "string"
+          },
+          "credentials_wo": {
+            "description": "GCP service account credentials as JSON content. Write-only — not returned by Vault.",
+            "description_kind": "markdown",
+            "optional": true,
+            "type": "string",
+            "write_only": true
+          },
+          "credentials_wo_version": {
+            "description": "Version counter for the write-only `credentials` field. Increment this value to trigger an update to the credentials in Vault.",
+            "description_kind": "markdown",
+            "optional": true,
+            "type": "number"
+          },
+          "identifiers": {
+            "description": "List of domain identifiers this provider handles. Supports wildcard patterns with leftmost `*` (e.g. `*.example.com`).",
+            "description_kind": "markdown",
+            "required": true,
+            "type": [
+              "list",
+              "string"
+            ]
+          },
+          "impersonate_service_account": {
+            "description": "Service account email to impersonate.",
+            "description_kind": "markdown",
+            "optional": true,
+            "type": "string"
+          },
+          "last_updated_date": {
+            "computed": true,
+            "description": "The date and time the provider was last updated.",
+            "description_kind": "markdown",
+            "type": "string"
+          },
+          "mount": {
+            "description": "The path where the PKI External CA secret backend is mounted.",
+            "description_kind": "markdown",
+            "required": true,
+            "type": "string"
+          },
+          "name": {
+            "description": "Name of the DNS provider configuration.",
+            "description_kind": "markdown",
+            "required": true,
+            "type": "string"
+          },
+          "nameserver": {
+            "description": "Address of a DNS nameserver (`host` or `host:port`) to use when verifying DNS-01 challenge propagation instead of the domain's primary nameserver.",
+            "description_kind": "markdown",
+            "optional": true,
+            "type": "string"
+          },
+          "namespace": {
+            "description": "Target namespace. (requires Enterprise)",
+            "description_kind": "markdown",
+            "optional": true,
+            "type": "string"
+          },
+          "project": {
+            "description": "GCP project name.",
+            "description_kind": "markdown",
+            "optional": true,
+            "type": "string"
+          },
+          "ttl": {
+            "computed": true,
+            "description": "TTL for DNS TXT records used in DNS-01 challenges in seconds. Defaults to `60`.",
+            "description_kind": "markdown",
+            "optional": true,
+            "type": "number"
+          },
+          "zone_name": {
+            "description": "GCP Cloud DNS zone name.",
+            "description_kind": "markdown",
+            "optional": true,
+            "type": "string"
+          }
+        },
+        "description": "Manages a Google Cloud DNS provider configuration for PKI External CA DNS-01 ACME challenges.",
+        "description_kind": "markdown"
+      },
+      "version": 0
+    },
+    "vault_pki_external_ca_secret_backend_dns_provider_rfc2136": {
+      "block": {
+        "attributes": {
+          "creation_date": {
+            "computed": true,
+            "description": "The date and time the provider was created.",
+            "description_kind": "markdown",
+            "type": "string"
+          },
+          "identifiers": {
+            "description": "List of domain identifiers this provider handles. Supports wildcard patterns with leftmost `*` (e.g. `*.example.com`).",
+            "description_kind": "markdown",
+            "required": true,
+            "type": [
+              "list",
+              "string"
+            ]
+          },
+          "last_updated_date": {
+            "computed": true,
+            "description": "The date and time the provider was last updated.",
+            "description_kind": "markdown",
+            "type": "string"
+          },
+          "mount": {
+            "description": "The path where the PKI External CA secret backend is mounted.",
+            "description_kind": "markdown",
+            "required": true,
+            "type": "string"
+          },
+          "name": {
+            "description": "Name of the DNS provider configuration.",
+            "description_kind": "markdown",
+            "required": true,
+            "type": "string"
+          },
+          "nameserver": {
+            "description": "DNS server address in `IP:port` format (e.g. `192.168.1.1:53`). IPs can also be provided without ports.",
+            "description_kind": "markdown",
+            "required": true,
+            "type": "string"
+          },
+          "namespace": {
+            "description": "Target namespace. (requires Enterprise)",
+            "description_kind": "markdown",
+            "optional": true,
+            "type": "string"
+          },
+          "tsig_algorithm": {
+            "description": "TSIG algorithm (e.g. `hmac-sha256`, `hmac-sha512`). Defaults to `hmac-sha256`.",
+            "description_kind": "markdown",
+            "optional": true,
+            "type": "string"
+          },
+          "tsig_key_name": {
+            "description": "TSIG key name for authenticated DNS updates.",
+            "description_kind": "markdown",
+            "required": true,
+            "type": "string"
+          },
+          "tsig_secret_wo": {
+            "description": "TSIG secret (base64 encoded). Write-only — not returned by Vault.",
+            "description_kind": "markdown",
+            "required": true,
+            "type": "string",
+            "write_only": true
+          },
+          "tsig_secret_wo_version": {
+            "description": "Version counter for the write-only `tsig_secret` field. Increment this value to trigger an update to the TSIG secret in Vault.",
+            "description_kind": "markdown",
+            "required": true,
+            "type": "number"
+          },
+          "ttl": {
+            "computed": true,
+            "description": "TTL for DNS TXT records used in DNS-01 challenges in seconds. Defaults to `60`.",
+            "description_kind": "markdown",
+            "optional": true,
+            "type": "number"
+          }
+        },
+        "description": "Manages an RFC2136 DNS provider configuration for PKI External CA DNS-01 ACME challenges.",
         "description_kind": "markdown"
       },
       "version": 0
@@ -18561,6 +19130,20 @@
             "optional": true,
             "type": "string"
           },
+          "dns_provider_name": {
+            "computed": true,
+            "description": "The name of the DNS provider configuration to use for DNS-01 challenges.",
+            "description_kind": "markdown",
+            "optional": true,
+            "type": "string"
+          },
+          "dns_provider_type": {
+            "computed": true,
+            "description": "The type of the DNS provider. Valid values are: `aws-route53`, `rfc2136`, `google-cloud-dns`, `azure-dns`.",
+            "description_kind": "markdown",
+            "optional": true,
+            "type": "string"
+          },
           "force": {
             "computed": true,
             "description": "Force deletion even when active orders exist.",
@@ -18568,7 +19151,7 @@
             "optional": true,
             "type": "bool"
           },
-          "last_update_date": {
+          "last_updated_date": {
             "computed": true,
             "description": "The date and time the role was last updated in RFC3339 format.",
             "description_kind": "markdown",
@@ -18729,7 +19312,7 @@
             "type": "number"
           },
           "format": {
-            "description": "The format of data. Values \"pkcs12_bundle\" and \"jks_bundle\" require Vault version 2.0.5 or later.",
+            "description": "The format of data. Values \"pkcs12_bundle\" and \"jks_bundle\" require Vault version 2.1.0 or later.",
             "description_kind": "plain",
             "optional": true,
             "type": "string"
@@ -19753,6 +20336,64 @@
       },
       "version": 0
     },
+    "vault_pki_secret_backend_export_key": {
+      "block": {
+        "attributes": {
+          "created_at": {
+            "computed": true,
+            "description": "RFC3339 timestamp of when this export key was created.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "export_key_hmac": {
+            "computed": true,
+            "description": "Deterministic fingerprint of the public key.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "export_key_uuid": {
+            "computed": true,
+            "description": "UUID assigned by Vault to this export key.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "key_type": {
+            "description": "Algorithm for the wrapping keypair.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "mount": {
+            "description": "Path of the PKI secrets engine mount.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "name": {
+            "computed": true,
+            "description": "Human-readable name for this export key.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "namespace": {
+            "description": "Target namespace. (requires Enterprise)",
+            "description_kind": "markdown",
+            "optional": true,
+            "type": "string"
+          },
+          "public_key": {
+            "computed": true,
+            "description": "PEM-encoded public key returned by Vault.",
+            "description_kind": "plain",
+            "type": "string"
+          }
+        },
+        "description": "Manages a wrapping keypair on a PKI secrets engine mount for BYOK CA migration.",
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
     "vault_pki_secret_backend_intermediate_cert_request": {
       "block": {
         "attributes": {
@@ -19904,6 +20545,13 @@
           },
           "ou": {
             "description": "The organization unit.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "parameter_set": {
+            "computed": true,
+            "description": "The parameter set for ml-dsa keys",
             "description_kind": "plain",
             "optional": true,
             "type": "string"
@@ -20194,7 +20842,7 @@
           },
           "key_type": {
             "computed": true,
-            "description": "Specifies the desired key type; must be 'rsa', 'ed25519' or 'ec'.",
+            "description": "Specifies the desired key type; must be 'rsa', 'ed25519', 'ec', or 'ml-dsa'.",
             "description_kind": "plain",
             "optional": true,
             "type": "string"
@@ -20213,6 +20861,13 @@
           },
           "namespace": {
             "description": "Target namespace. (requires Enterprise)",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "parameter_set": {
+            "computed": true,
+            "description": "Specifies a parameter set for ml-dsa; must be 'ml-dsa-44', 'ml-dsa-65' or 'ml-dsa-87'.",
             "description_kind": "plain",
             "optional": true,
             "type": "string"
@@ -20516,6 +21171,13 @@
               "string"
             ]
           },
+          "parameter_set": {
+            "computed": true,
+            "description": "Parameter set for an ml-dsa key type.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
           "policy_identifiers": {
             "description": "Specify the list of allowed policies OIDs.",
             "description_kind": "plain",
@@ -20716,7 +21378,7 @@
             ]
           },
           "format": {
-            "description": "The format of data. Values \"pkcs12_bundle\" and \"jks_bundle\" require Vault version 2.0.5 or later.",
+            "description": "The format of data. Values \"pkcs12_bundle\" and \"jks_bundle\" require Vault version 2.1.0 or later.",
             "description_kind": "plain",
             "optional": true,
             "type": "string"
@@ -20869,6 +21531,13 @@
           },
           "ou": {
             "description": "The organization unit.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "parameter_set": {
+            "computed": true,
+            "description": "The parameter set for ml-dsa.",
             "description_kind": "plain",
             "optional": true,
             "type": "string"
@@ -21090,7 +21759,7 @@
             ]
           },
           "format": {
-            "description": "The format of data. Values \"pkcs12_bundle\" and \"jks_bundle\" require Vault version 2.0.5 or later.",
+            "description": "The format of data. Values \"pkcs12_bundle\" and \"jks_bundle\" require Vault version 2.1.0 or later.",
             "description_kind": "plain",
             "optional": true,
             "type": "string"
@@ -21501,6 +22170,61 @@
       },
       "version": 1
     },
+    "vault_pki_secret_backend_wrapped_key_import": {
+      "block": {
+        "attributes": {
+          "export_key_hmac": {
+            "description": "HMAC fingerprint of the wrapping key used to encrypt the blob.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string",
+            "write_only": true
+          },
+          "key_id": {
+            "computed": true,
+            "description": "UUID assigned by Vault to the imported key.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "key_name": {
+            "computed": true,
+            "description": "Human-readable name for the imported key in Vault.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "key_type": {
+            "computed": true,
+            "description": "Key algorithm type as reported by Vault after import.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "mount": {
+            "description": "Path of the destination PKI secrets engine mount.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "namespace": {
+            "description": "Target namespace. (requires Enterprise)",
+            "description_kind": "markdown",
+            "optional": true,
+            "type": "string"
+          },
+          "wrapped_key": {
+            "description": "Base64-encoded wrapped CA private key blob.",
+            "description_kind": "plain",
+            "required": true,
+            "sensitive": true,
+            "type": "string",
+            "write_only": true
+          }
+        },
+        "description": "Imports a BYOK-wrapped CA private key into a PKI secrets engine mount.",
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
     "vault_plugin": {
       "block": {
         "attributes": {
@@ -21518,6 +22242,12 @@
             "description_kind": "plain",
             "optional": true,
             "type": "string"
+          },
+          "download": {
+            "description": "Whether Vault should download the plugin artifact from releases.hashicorp.com when registering it. Vault Enterprise 1.20+ only, and only for official enterprise plugins (version ending in +ent).",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "bool"
           },
           "env": {
             "description": "List of additional environment variables to run the plugin with in KEY=VALUE form.",
@@ -23155,6 +23885,119 @@
         "description_kind": "plain"
       },
       "version": 1
+    },
+    "vault_scim_client": {
+      "block": {
+        "attributes": {
+          "access_grant_principal": {
+            "description": "Entity ID authorized to call SCIM protocol endpoints on behalf of this client.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "alias_mount_accessor": {
+            "description": "Auth mount accessor used to create entity aliases for SCIM users. Immutable after creation.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "allow_group_adoption": {
+            "description": "Whether to allow adoption of existing Vault groups by SCIM-provisioned groups.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "bool"
+          },
+          "allow_user_adoption": {
+            "description": "Whether to allow adoption of existing Vault entities by SCIM users.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "bool"
+          },
+          "allowed_extra_alias_mount_accessors": {
+            "description": "Additional mount accessors whose aliases may be managed by this SCIM client.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": [
+              "set",
+              "string"
+            ]
+          },
+          "client_id": {
+            "computed": true,
+            "description": "The client ID assigned by Vault.",
+            "description_kind": "plain",
+            "type": "string"
+          },
+          "client_name": {
+            "description": "The name of the SCIM client. Must be lowercase, because Vault lowercases client names when it stores them. May contain only letters, digits, '_', '-' and '.', and must start and end with a letter, digit or '_'.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "default_schema_version": {
+            "computed": true,
+            "description": "The Vault SCIM extension schema version used for this client. Must be \"2.0\" or \"2.2\". Leave unset to use Vault's default for new clients (\"2.2\").",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "deleting": {
+            "computed": true,
+            "description": "True while Vault is asynchronously cleaning up resources owned by this client.",
+            "description_kind": "plain",
+            "type": "bool"
+          },
+          "deletion_policy": {
+            "description": "Controls how linked entities/groups/aliases are handled when this resource is destroyed. `orphan_child_resources` detaches managed resources without deleting them; `delete_child_resources` deletes all managed resources along with the client. Leave unset for a plain delete (fails if the client still owns linked resources). Only consulted at destroy time.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "id": {
+            "computed": true,
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "max_active_tokens": {
+            "computed": true,
+            "description": "Maximum number of active tokens for this SCIM client. Must be a positive non-zero value. Leave unset to use Vault's default (2).",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "number"
+          },
+          "max_token_ttl": {
+            "computed": true,
+            "description": "Maximum TTL (in seconds) for tokens issued to this SCIM client. Zero means the cluster default is used.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "number"
+          },
+          "namespace": {
+            "description": "Target namespace. (requires Enterprise)",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          }
+        },
+        "block_types": {
+          "timeouts": {
+            "block": {
+              "attributes": {
+                "delete": {
+                  "description_kind": "plain",
+                  "optional": true,
+                  "type": "string"
+                }
+              },
+              "description_kind": "plain"
+            },
+            "nesting_mode": "single"
+          }
+        },
+        "description_kind": "plain"
+      },
+      "version": 0
     },
     "vault_secrets_sync_association": {
       "block": {
@@ -25308,6 +26151,175 @@
       },
       "version": 0
     },
+    "vault_tpm_auth_backend_config": {
+      "block": {
+        "attributes": {
+          "ca_lifetime": {
+            "computed": true,
+            "description": "How long each CA is valid once it becomes active, in seconds.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "number"
+          },
+          "ca_soft_expiry": {
+            "computed": true,
+            "description": "How long before hard expiry the active CA stops signing new certificates, in seconds.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "number"
+          },
+          "default_cert_ttl": {
+            "computed": true,
+            "description": "Default lifetime for issued client certificates when the role does not specify `cert_ttl`, in seconds. When unset or `0`, the effective TTL falls back to CA soft expiry. Vault always caps the actual certificate lifetime by the remaining validity of the signing CA.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "number"
+          },
+          "mount": {
+            "description": "Path of the enabled TPM auth backend mount to configure.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "namespace": {
+            "description": "Target namespace. (requires Enterprise)",
+            "description_kind": "markdown",
+            "optional": true,
+            "type": "string"
+          }
+        },
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "vault_tpm_auth_backend_role": {
+      "block": {
+        "attributes": {
+          "alias_metadata": {
+            "description": "A map of string to string that will be set as metadata on the identity alias",
+            "description_kind": "plain",
+            "optional": true,
+            "type": [
+              "map",
+              "string"
+            ]
+          },
+          "cert_ttl": {
+            "computed": true,
+            "description": "Certificate TTL for the TPM role, in seconds. Zero means inherit the global `default_cert_ttl` from the backend config.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "number"
+          },
+          "display_name": {
+            "computed": true,
+            "description": "Display name for the role. Defaults to the role name.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "mount": {
+            "description": "TPM auth backend mount path.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "name": {
+            "description": "Name of the TPM role.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "namespace": {
+            "description": "Target namespace. (requires Enterprise)",
+            "description_kind": "markdown",
+            "optional": true,
+            "type": "string"
+          },
+          "token_bound_cidrs": {
+            "description": "Specifies the blocks of IP addresses which are allowed to use the generated token",
+            "description_kind": "plain",
+            "optional": true,
+            "type": [
+              "set",
+              "string"
+            ]
+          },
+          "token_explicit_max_ttl": {
+            "description": "Generated Token's Explicit Maximum TTL in seconds",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "number"
+          },
+          "token_max_ttl": {
+            "description": "The maximum lifetime of the generated token",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "number"
+          },
+          "token_no_default_policy": {
+            "description": "If true, the 'default' policy will not automatically be added to generated tokens",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "bool"
+          },
+          "token_num_uses": {
+            "description": "The maximum number of times a token may be used, a value of zero means unlimited",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "number"
+          },
+          "token_period": {
+            "description": "Generated Token's Period",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "number"
+          },
+          "token_policies": {
+            "description": "Generated Token's Policies",
+            "description_kind": "plain",
+            "optional": true,
+            "type": [
+              "set",
+              "string"
+            ]
+          },
+          "token_ttl": {
+            "description": "The initial ttl of the token to generate in seconds",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "number"
+          },
+          "token_type": {
+            "computed": true,
+            "description": "The type of token to generate, service or batch",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "tpm_ids": {
+            "description": "Set of TPM record IDs authorized to authenticate with this role.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": [
+              "set",
+              "string"
+            ]
+          },
+          "tpmgroup_ids": {
+            "description": "Set of TPM group IDs authorized to authenticate with this role.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": [
+              "set",
+              "string"
+            ]
+          }
+        },
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
     "vault_transform_alphabet": {
       "block": {
         "attributes": {
@@ -25532,6 +26544,12 @@
             "optional": true,
             "type": "bool"
           },
+          "fpe_algorithm": {
+            "computed": true,
+            "description": "The FPE algorithm used by this transformation. Only used when type is \"fpe\".",
+            "description_kind": "plain",
+            "type": "string"
+          },
           "id": {
             "computed": true,
             "description_kind": "plain",
@@ -25549,6 +26567,12 @@
             "description_kind": "plain",
             "optional": true,
             "type": "string"
+          },
+          "max_tweak_len": {
+            "description": "The maximum tweak size, in bytes. Only used when type is \"fpe\". Cannot be changed after creation.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "number"
           },
           "name": {
             "description": "The name of the transformation.",
@@ -25603,6 +26627,180 @@
             "description": "The type of transformation to perform.",
             "description_kind": "plain",
             "optional": true,
+            "type": "string"
+          }
+        },
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "vault_transform_transformation_tokenization": {
+      "block": {
+        "attributes": {
+          "allowed_roles": {
+            "description": "Specifies a list of allowed roles that this transformation can be assigned to. A role using this transformation must exist in this list in order for encode and decode operations to properly function.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": [
+              "list",
+              "string"
+            ]
+          },
+          "convergent": {
+            "description": "Specifies whether to use convergent tokenization, where tokenization of the same plaintext more than once results in the same token. Defaults to false as unique tokens are more desirable from a security standpoint if there isn't a use-case need for convergence. This property cannot be changed after the transform is created.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "bool"
+          },
+          "deletion_allowed": {
+            "description": "If true, this transform can be deleted. Otherwise deletion is blocked while this value remains false. Note that deleting the transform deletes the underlying key making decoding of tokenized values impossible without restoring from a backup.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "bool"
+          },
+          "id": {
+            "computed": true,
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "mapping_mode": {
+            "computed": true,
+            "description": "Specifies the mapping mode for stored tokenization values. default is strongly recommended for highest security. exportable allows for all plaintexts to be decoded via the export-decoded endpoint in an emergency.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "max_ttl": {
+            "computed": true,
+            "description": "The maximum TTL of a token. If 0 or unspecified, tokens may have no expiration.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "number"
+          },
+          "name": {
+            "description": "The name of the transformation.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "namespace": {
+            "description": "Target namespace. (requires Enterprise)",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "path": {
+            "description": "The mount path for a back-end, for example, the path given in \"$ vault auth enable -path=my-aws aws\".",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "stores": {
+            "computed": true,
+            "description": "The list of tokenization stores to use for tokenization state. Vault's internal storage is used by default.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": [
+              "list",
+              "string"
+            ]
+          }
+        },
+        "description_kind": "plain"
+      },
+      "version": 0
+    },
+    "vault_transform_transformation_tokenization_store": {
+      "block": {
+        "attributes": {
+          "connection_string": {
+            "description": "A database connection string with template slots for username and password that Vault will use for locating and connecting to a database. Each database driver type has a different syntax for its connection strings.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "driver": {
+            "description": "Specifies the database driver to use, and thus which SQL database type. Currently the supported options are postgres, mysql, and mssql.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "id": {
+            "computed": true,
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "max_connection_lifetime": {
+            "description": "The maximum amount of time a connection can be open before closing it. 0 means no limit. Default is 0.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "number"
+          },
+          "max_idle_connections": {
+            "description": "The maximum number of idle connections to the database at any given time. Default is 4.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "number"
+          },
+          "max_open_connections": {
+            "description": "The maximum number of connections to the database at any given time. Default is 4.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "number"
+          },
+          "name": {
+            "description": "The name of the store.",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "namespace": {
+            "description": "Target namespace. (requires Enterprise)",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "password": {
+            "description": "Password value to use to connect to database.",
+            "description_kind": "plain",
+            "required": true,
+            "sensitive": true,
+            "type": "string"
+          },
+          "path": {
+            "description": "The mount path for a back-end, for example, the path given in \"$ vault auth enable -path=my-aws aws\".",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "schema": {
+            "description": "The schema within the database to expect tokenization state tables. Default is \"public\".",
+            "description_kind": "plain",
+            "optional": true,
+            "type": "string"
+          },
+          "supported_transformations": {
+            "computed": true,
+            "description": "The types of transformations this store can support, currently only \"tokenization\" is supported.",
+            "description_kind": "plain",
+            "optional": true,
+            "type": [
+              "list",
+              "string"
+            ]
+          },
+          "type": {
+            "description": "Specifies the type of store, currently only \"sql\" is supported,",
+            "description_kind": "plain",
+            "required": true,
+            "type": "string"
+          },
+          "username": {
+            "description": "Username value to use to connect to database.",
+            "description_kind": "plain",
+            "required": true,
             "type": "string"
           }
         },
@@ -25946,5 +27144,5 @@
     }
   },
   "source": "hashicorp/vault",
-  "version": "5.11.0"
+  "version": "5.13.0"
 }
